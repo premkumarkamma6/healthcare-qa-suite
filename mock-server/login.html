@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HealthCorp Portal — Secure Login</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #1a202c;
+    }
+
+    /* Skip link — keyboard/screen-reader navigation */
+    .skip-link {
+      position: absolute;
+      top: -40px;
+      left: 0;
+      background: #2b6cb0;
+      color: #fff;
+      padding: 8px 16px;
+      text-decoration: none;
+      border-radius: 0 0 4px 0;
+      z-index: 100;
+      transition: top 0.1s;
+    }
+    .skip-link:focus { top: 0; }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+      padding: 40px 48px;
+      width: 100%;
+      max-width: 440px;
+    }
+
+    .logo { text-align: center; margin-bottom: 8px; }
+    .logo svg { width: 48px; height: 48px; }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 4px;
+      color: #2d3748;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 0.875rem;
+      color: #64748b; /* WCAG AA: ~4.76:1 on white (was #718096 at ~4.02:1, failed 4.5:1) */
+      margin-bottom: 28px;
+    }
+
+    .form-group { margin-bottom: 20px; }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #4a5568;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="tel"] {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid #cbd5e0;
+      border-radius: 8px;
+      font-size: 1rem;
+      color: #2d3748;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      background: #fff;
+    }
+    input:focus {
+      outline: none;
+      border-color: #3182ce;
+      box-shadow: 0 0 0 3px rgba(49,130,206,0.25);
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      font-size: 0.875rem;
+    }
+
+    .remember-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 400;
+      cursor: pointer;
+      color: #4a5568;
+    }
+
+    a { color: #1d5a96; text-decoration: none; } /* WCAG AA: ~7.11:1 on white (was #3182ce at ~4.03:1, failed 4.5:1) */
+    a:hover { text-decoration: underline; }
+    a:focus { outline: 2px solid #3182ce; outline-offset: 2px; border-radius: 2px; }
+
+    button[type="submit"] {
+      width: 100%;
+      padding: 12px;
+      background: #2b6cb0;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button[type="submit"]:hover { background: #2c5282; }
+    button[type="submit"]:focus {
+      outline: 3px solid #63b3ed;
+      outline-offset: 2px;
+    }
+    button[type="submit"]:disabled {
+      background: #5a6679; /* WCAG AA: white text ~5.81:1 (was #a0aec0 at ~2.26:1, failed both normal & large) */
+      cursor: not-allowed;
+    }
+
+    /* Error / alert banner */
+    [role="alert"] {
+      display: none;
+      background: #fff5f5;
+      border: 1.5px solid #fc8181;
+      border-radius: 8px;
+      padding: 12px 16px;
+      color: #c53030;
+      font-size: 0.875rem;
+      margin-bottom: 20px;
+    }
+    [role="alert"].visible { display: flex; align-items: flex-start; gap: 8px; }
+
+    /* MFA panel — hidden until needed */
+    #mfa-panel { display: none; }
+    #mfa-panel.visible { display: block; }
+
+    /* HIPAA notice */
+    [data-testid="hipaa-notice"] {
+      margin-top: 28px;
+      padding: 12px 16px;
+      background: #ebf8ff;
+      border: 1px solid #bee3f8;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      color: #2c5282;
+      line-height: 1.5;
+    }
+
+    .divider {
+      height: 1px;
+      background: #e2e8f0;
+      margin: 24px 0;
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <main id="main-content" class="card" aria-label="Login form">
+    <!-- Logo -->
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="48" height="48" rx="12" fill="#2b6cb0"/>
+        <path d="M24 10v28M10 24h28" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <h1>HealthCorp Portal</h1>
+    <p class="subtitle">Secure access for authorized personnel only</p>
+
+    <!-- Error banner -->
+    <div id="error-banner" role="alert" aria-live="assertive"></div>
+
+    <!-- Login form -->
+    <form id="login-form" novalidate>
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input
+          id="username"
+          name="username"
+          type="email"
+          autocomplete="username"
+          placeholder="you@healthcorp.test"
+          aria-required="true"
+          aria-describedby="username-hint"
+        />
+        <span id="username-hint" style="display:none"></span>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          placeholder="••••••••"
+          aria-required="true"
+        />
+      </div>
+
+      <div class="row">
+        <label class="remember-label">
+          <input type="checkbox" name="remember" aria-label="Remember me" />
+          Remember me
+        </label>
+        <a href="/forgot-password.html" id="forgot-link">Forgot password?</a>
+      </div>
+
+      <button type="submit" id="signin-btn">Sign In</button>
+    </form>
+
+    <!-- MFA panel (shown after valid credentials) -->
+    <div id="mfa-panel" aria-live="polite">
+      <div class="divider"></div>
+      <div class="form-group">
+        <label for="mfa-code">Verification Code</label>
+        <input
+          id="mfa-code"
+          type="tel"
+          inputmode="numeric"
+          maxlength="6"
+          pattern="[0-9]{6}"
+          autocomplete="one-time-code"
+          placeholder="000000"
+          aria-describedby="mfa-hint"
+        />
+        <p id="mfa-hint" style="font-size:0.8rem;color:#64748b;margin-top:4px;">
+          Enter the 6-digit code sent to your registered device.
+        </p>
+      </div>
+      <button type="button" id="mfa-verify-btn" onclick="verifyMFA()">Verify</button>
+    </div>
+
+    <!-- HIPAA Notice -->
+    <div data-testid="hipaa-notice" role="note" aria-label="HIPAA compliance notice">
+      <strong>HIPAA Notice:</strong> This system contains protected health information (PHI).
+      Unauthorized access is a federal offense. All activity is monitored and logged.
+      By logging in, you agree to the organization's acceptable use policy.
+    </div>
+  </main>
+
+  <script>
+    // ── Mock credential store ──────────────────────────────────────────────────
+    const USERS = {
+      'dr.smith@healthcorp.test':    { password: 'Clinic!an456#',   displayName: 'Dr. Jane Smith',      role: 'clinician', mfa: false },
+      'admin@healthcorp.test':       { password: 'Admin$ecure123!',  displayName: 'System Administrator', role: 'admin',     mfa: false },
+      'nurse.jones@healthcorp.test': { password: 'Nurs3$ecure789!',  displayName: 'Nurse Bob Jones',     role: 'nurse',     mfa: false },
+      'billing@healthcorp.test':     { password: 'B!lling$ecure321', displayName: 'Billing User',        role: 'billing',   mfa: false },
+      'locked@healthcorp.test':      { password: 'AnyPass123!',      displayName: 'Locked Account',      role: 'clinician', locked: true },
+    };
+
+    const form     = document.getElementById('login-form');
+    const errorEl  = document.getElementById('error-banner');
+    const mfaPanel = document.getElementById('mfa-panel');
+    let   pendingUser = null;
+
+    function showError(msg) {
+      errorEl.textContent = msg;
+      errorEl.classList.add('visible');
+      errorEl.focus();
+    }
+    function clearError() {
+      errorEl.textContent = '';
+      errorEl.classList.remove('visible');
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      clearError();
+
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!username) { showError('Username is required.'); return; }
+      if (!password) { showError('Password is required.'); return; }
+
+      const user = USERS[username];
+
+      if (!user || user.password !== password) {
+        showError('Invalid username or password. Please try again.');
+        return;
+      }
+
+      if (user.locked) {
+        showError('Your account has been locked. Please contact your administrator.');
+        return;
+      }
+
+      if (user.mfa) {
+        pendingUser = user;
+        mfaPanel.classList.add('visible');
+        document.getElementById('mfa-code').focus();
+        return;
+      }
+
+      completeLogin(user);
+    });
+
+    function verifyMFA() {
+      const code = document.getElementById('mfa-code').value.trim();
+      if (code.length !== 6 || !/^\d{6}$/.test(code)) {
+        showError('Please enter a valid 6-digit verification code.');
+        return;
+      }
+      // Mock: any 6-digit code passes MFA
+      completeLogin(pendingUser);
+    }
+
+    function completeLogin(user) {
+      sessionStorage.setItem('hc_user', JSON.stringify({
+        displayName: user.displayName,
+        role: user.role,
+      }));
+      window.location.href = '/dashboard.html';
+    }
+  </script>
+</body>
+</html>

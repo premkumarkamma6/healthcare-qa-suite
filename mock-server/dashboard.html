@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HealthCorp Portal — Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f0f4f8;
+      color: #1a202c;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Skip link */
+    .skip-link {
+      position: absolute; top: -40px; left: 0;
+      background: #2b6cb0; color: #fff;
+      padding: 8px 16px; text-decoration: none;
+      border-radius: 0 0 4px 0; z-index: 100;
+      transition: top 0.1s;
+    }
+    .skip-link:focus { top: 0; }
+
+    /* Top nav */
+    header {
+      background: #2b6cb0;
+      color: #fff;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      flex-shrink: 0;
+    }
+    .brand { font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .brand svg { width: 28px; height: 28px; }
+
+    nav[aria-label="main"] ul {
+      list-style: none;
+      display: flex;
+      gap: 8px;
+    }
+    nav[aria-label="main"] a {
+      color: #e8f4fd; /* WCAG AA: ~4.85:1 on #2b6cb0 header (was #bee3f8 at ~4.0:1, failed 4.5:1) */
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      transition: background 0.15s;
+    }
+    nav[aria-label="main"] a:hover,
+    nav[aria-label="main"] a[aria-current="page"] {
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 12px; }
+    #user-role {
+      background: rgba(0,0,0,0.28); /* WCAG AA: white text ~8.17:1 on blended bg (was rgba(255,255,255,.2) at ~3.39:1, failed 4.5:1) */
+      border-radius: 12px;
+      padding: 2px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    button#logout-btn {
+      background: transparent;
+      border: 1.5px solid rgba(255,255,255,0.5);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.875rem;
+      transition: background 0.15s;
+    }
+    button#logout-btn:hover { background: rgba(255,255,255,0.15); }
+    button#logout-btn:focus { outline: 2px solid #63b3ed; outline-offset: 2px; }
+
+    /* Layout */
+    .layout { display: flex; flex: 1; }
+
+    aside {
+      width: 220px;
+      background: #fff;
+      border-right: 1px solid #e2e8f0;
+      padding: 24px 0;
+      flex-shrink: 0;
+    }
+    aside ul { list-style: none; }
+    aside li a {
+      display: block;
+      padding: 10px 24px;
+      color: #4a5568;
+      text-decoration: none;
+      font-size: 0.9rem;
+      border-left: 3px solid transparent;
+      transition: background 0.1s, border-color 0.1s;
+    }
+    aside li a:hover { background: #ebf8ff; border-left-color: #3182ce; color: #2b6cb0; }
+    aside li a:focus { outline: 2px solid #3182ce; outline-offset: -2px; }
+
+    main { flex: 1; padding: 28px 32px; }
+
+    /* Welcome banner */
+    [data-testid="welcome-banner"] {
+      background: linear-gradient(135deg, #ebf8ff 0%, #e6fffa 100%);
+      border: 1px solid #bee3f8;
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    [data-testid="welcome-banner"] h2 { font-size: 1.1rem; color: #2c5282; }
+    [data-testid="welcome-banner"] p  { font-size: 0.8rem; color: #4a5568; margin-top: 2px; }
+
+    /* Alerts panel */
+    [data-testid="alerts-panel"] {
+      background: #fff5f5;
+      border: 1.5px solid #feb2b2;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 24px;
+    }
+    [data-testid="alerts-panel"] h3 { color: #c53030; font-size: 0.95rem; margin-bottom: 10px; }
+    .alert-item { font-size: 0.85rem; color: #742a2a; padding: 4px 0; border-bottom: 1px solid #fed7d7; }
+    .alert-item:last-child { border-bottom: none; }
+
+    /* Search */
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .search-bar input[type="search"] {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1.5px solid #cbd5e0;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    .search-bar input[type="search"]:focus {
+      outline: none;
+      border-color: #3182ce;
+      box-shadow: 0 0 0 3px rgba(49,130,206,0.2);
+    }
+    .search-bar button {
+      padding: 10px 20px;
+      background: #2b6cb0;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .search-bar button:hover { background: #2c5282; }
+
+    /* Patient table */
+    .table-wrapper { overflow-x: auto; }
+    table[aria-label="patients"] {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+    }
+    thead { background: #2b6cb0; color: #fff; }
+    th { padding: 12px 16px; text-align: left; font-size: 0.85rem; font-weight: 600; }
+    td { padding: 12px 16px; font-size: 0.875rem; border-bottom: 1px solid #e2e8f0; color: #4a5568; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #f7fafc; }
+
+    [data-testid="no-results"] {
+      display: none;
+      text-align: center;
+      padding: 40px;
+      color: #64748b; /* WCAG AA: ~4.76:1 on white (was #718096 at ~4.02:1, failed 4.5:1) */
+      font-size: 0.95rem;
+    }
+    [data-testid="no-results"].visible { display: block; }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header>
+    <div class="brand" aria-label="HealthCorp Portal">
+      <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <rect width="48" height="48" rx="10" fill="rgba(255,255,255,0.2)"/>
+        <path d="M24 10v28M10 24h28" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+      HealthCorp Portal
+    </div>
+
+    <nav aria-label="main">
+      <ul>
+        <li><a href="/dashboard.html" aria-current="page">Dashboard</a></li>
+        <li><a href="#">Patients</a></li>
+        <li><a href="#">Appointments</a></li>
+        <li><a href="#">Reports</a></li>
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <span id="user-role" data-testid="user-role">—</span>
+      <button id="logout-btn" type="button" aria-label="Log out of HealthCorp Portal">Log Out</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside aria-label="sidebar navigation">
+      <ul>
+        <li><a href="#">Overview</a></li>
+        <li><a href="#">My Patients</a></li>
+        <li><a href="#">Lab Results</a></li>
+        <li><a href="#">Prescriptions</a></li>
+        <li><a href="#">Billing</a></li>
+        <li><a href="#">Admin</a></li>
+      </ul>
+    </aside>
+
+    <main id="main-content">
+      <!-- Welcome banner -->
+      <div data-testid="welcome-banner" role="banner">
+        <div>
+          <h2 id="welcome-heading">Welcome back, <span id="display-name">—</span></h2>
+          <p id="welcome-date"></p>
+        </div>
+        <div style="text-align:right;font-size:0.8rem;color:#2c5282;">
+          Last login: <span id="last-login">—</span>
+        </div>
+      </div>
+
+      <!-- Alerts panel -->
+      <section data-testid="alerts-panel" aria-labelledby="alerts-heading">
+        <h3 id="alerts-heading">⚠ Critical Alerts</h3>
+        <div class="alert-item">Patient #4821 — Lab results require immediate review</div>
+        <div class="alert-item">Patient #3307 — Medication interaction flagged</div>
+        <div class="alert-item">System maintenance scheduled: Sunday 02:00–04:00 EST</div>
+      </section>
+
+      <!-- Patient search -->
+      <section aria-labelledby="patients-heading">
+        <h3 id="patients-heading" style="margin-bottom:14px;font-size:1rem;color:#2d3748;">Patient List</h3>
+
+        <div class="search-bar">
+          <input
+            type="search"
+            id="patient-search"
+            aria-label="Search patients"
+            placeholder="Search by name or ID…"
+          />
+          <button type="button" onclick="searchPatients()">Search</button>
+        </div>
+
+        <div class="table-wrapper">
+          <table aria-label="patients">
+            <thead>
+              <tr>
+                <th scope="col">Patient ID</th>
+                <th scope="col">Name</th>
+                <th scope="col">DOB</th>
+                <th scope="col">Provider</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody id="patient-table-body"></tbody>
+          </table>
+          <div data-testid="no-results" role="status">No patients match your search.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // ── Session guard ──────────────────────────────────────────────────────────
+    const session = JSON.parse(sessionStorage.getItem('hc_user') || 'null');
+    if (!session) { window.location.href = '/login.html'; }
+
+    // Populate header
+    document.getElementById('display-name').textContent = session?.displayName ?? '—';
+    document.getElementById('user-role').textContent    = session?.role ?? '—';
+    document.getElementById('welcome-date').textContent =
+      new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    document.getElementById('last-login').textContent =
+      new Date(Date.now() - 86_400_000).toLocaleString('en-US');
+
+    // Logout
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      sessionStorage.removeItem('hc_user');
+      window.location.href = '/login.html';
+    });
+
+    // ── Mock patient data ─────────────────────────────────────────────────────
+    const ALL_PATIENTS = [
+      { id: 'P-1001', name: 'Smith, John A.',    dob: '1965-03-14', provider: 'Dr. Jane Smith', status: 'Active'   },
+      { id: 'P-1002', name: 'Smith, Mary B.',    dob: '1978-11-02', provider: 'Dr. Jane Smith', status: 'Active'   },
+      { id: 'P-1003', name: 'Johnson, Robert C.', dob: '1952-07-22', provider: 'Dr. Lee',        status: 'Inactive' },
+      { id: 'P-1004', name: 'Williams, Susan D.', dob: '1990-01-30', provider: 'Dr. Jane Smith', status: 'Active'   },
+      { id: 'P-1005', name: 'Brown, Charles E.',  dob: '1983-09-05', provider: 'Dr. Patel',      status: 'Pending'  },
+    ];
+
+    function renderPatients(patients) {
+      const tbody    = document.getElementById('patient-table-body');
+      const noResult = document.querySelector('[data-testid="no-results"]');
+
+      tbody.innerHTML = '';
+      if (patients.length === 0) {
+        noResult.classList.add('visible');
+        return;
+      }
+      noResult.classList.remove('visible');
+
+      patients.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${p.id}</td>
+          <td>${p.name}</td>
+          <td>${p.dob}</td>
+          <td>${p.provider}</td>
+          <td>${p.status}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function searchPatients() {
+      const query = document.getElementById('patient-search').value.trim().toLowerCase();
+      if (!query) { renderPatients(ALL_PATIENTS); return; }
+      const filtered = ALL_PATIENTS.filter(
+        p => p.name.toLowerCase().includes(query) || p.id.toLowerCase().includes(query)
+      );
+      renderPatients(filtered);
+    }
+
+    // Support Enter key in search box
+    document.getElementById('patient-search').addEventListener('keydown', e => {
+      if (e.key === 'Enter') searchPatients();
+    });
+
+    // Initial render
+    renderPatients(ALL_PATIENTS);
+  </script>
+</body>
+</html>

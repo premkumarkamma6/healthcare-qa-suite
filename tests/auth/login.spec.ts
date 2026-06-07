@@ -91,7 +91,10 @@ test.describe('Authentication — Login', () => {
   test('@regression — login form is keyboard-navigable', async ({ page }) => {
     await allure.story('Accessibility');
 
-    // Tab through form elements and submit with Enter
+    // Tab through form elements and submit with Enter.
+    // First Tab stop is the "Skip to main content" link (correct a11y behavior),
+    // so we tab past it before reaching the username field.
+    await page.keyboard.press('Tab'); // focus skip-to-content link
     await page.keyboard.press('Tab'); // focus username
     await page.keyboard.type(TEST_USERS.clinician.username);
     await page.keyboard.press('Tab'); // focus password

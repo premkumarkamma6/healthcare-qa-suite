@@ -18,7 +18,7 @@ export default defineConfig({
     ['list'],
     ['allure-playwright', {
       detail: true,
-      outputFolder: 'allure-results',
+      resultsDir: 'allure-results',
       suiteTitle: false,
       categories: [
         {
